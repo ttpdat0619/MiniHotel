@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <title>LOGIN - MiniHotel</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .login-container {
+            max-width: 400px;
+            margin-top: 100px;
+        }
+    </style>
+</head>
+
+<body class="bg-light">
+    <div class="container login-container card p-4 shadow">
+        <h3 class="text-center text-primary mb-4">LOGIN</h3>
+        <form id="loginForm">
+            <div class="mb-3">
+                <label class="form-label">Username / PhoneNumber</label>
+                <input type="text" id="identity" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Password</label>
+                <input type="password" id="password" class="form-control" required>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">LOGIN</button>
+            <div id="error" class="text-danger mt-3 text-center" style="display:none"></div>
+        </form>
+    </div>
+
+    <script>
+        // Hàm giải mã JWT (vì JWT là Base64)
+        function parseJwt(token) {
+            try {
+                const base64Url = token.split('.')[1];
+                const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+                return JSON.parse(window.atob(base64));
+            } catch (e) { return null; }
+        }
+        document.getElementById('loginForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const res = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    identity: document.getElementById('identity').value,
+                    password: document.getElementById('password').value
+                })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                localStorage.setItem('token', data.token);
+                const decoded = parseJwt(data.token);
+
+                // Điều hướng dựa trên RoleName bạn đã set trong JwtUtils
+                if (decoded.role === 'Admin') {
+                    window.location.href = '/admin/dashboard';
+                } else if (decoded.role === 'Customer') {
+                    window.location.href = '/customer/dashboard';
+                } else {
+                    alert('Role không hợp lệ: ' + decoded.role);
+                }
+            } else {
+                alert("Lỗi: " + data.error);
+            }
+        }
+    </script>
+</body>
+
+</html>
